@@ -36,7 +36,7 @@
 | SDK | Software Development Kit | Webex JS SDK (`webex` peer) |
 | UMD | Universal Module Definition | Browser global bundle format |
 | ESM | ECMAScript Modules | `dist/webexSDKComponentAdapter.esm.js` |
-| CI | Continuous Integration | CircleCI workflow `setup_test_release` |
+| CI | Continuous Integration | GitHub Actions workflow `npm-publish.yml` |
 | SDD | Spec-Driven Development | Canonical docs + manifest in `.sdd/` |
 | PII | Personally Identifiable Information | Activity text, display names — treat logs as sensitive |
 | RxJS | Reactive Extensions for JavaScript | Observable streams for all adapter queries |
