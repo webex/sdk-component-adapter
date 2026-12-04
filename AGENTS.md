@@ -27,7 +27,7 @@
 
 ## Tech Stack
 
-- JavaScript (ES modules + Babel), Node 20 (CI)
+- JavaScript (ES modules + Babel), Node 24 (CI)
 - Rollup build, RxJS 6 peer, Webex JS SDK peer
 - Jest (unit), Cypress (integration), ESLint (airbnb-base), semantic-release
 

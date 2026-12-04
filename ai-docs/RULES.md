@@ -71,7 +71,7 @@
 
 ## Secrets
 
-- `.env*` gitignored. CI uses project env configuration for release tokens (CircleCI contexts — not documented here).
+- Keep local test credentials in the gitignored `.env` file. In GitHub Actions, pass them to the Cypress test step through repository or organization secrets.
 
 ## Maintenance
 
