@@ -1,0 +1,157 @@
+name: SDK Component Adapter CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Lint, unit tests and build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: npm run linter
+      - run: npm run test:unit -- --coverage --maxWorkers=2
+        env:
+          JEST_JUNIT_OUTPUT_DIR: test_results/jest
+      - name: Upload unit test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-test-reports
+          path: |
+            test_results/
+            coverage/
+          if-no-files-found: ignore
+      - run: npm run build
+      - name: Upload release bundles
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdk-component-adapter-dist
+          path: dist/
+          if-no-files-found: error
+
+  integration-test:
+    name: Cypress integration tests
+    continue-on-error: true
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - name: Install Cypress and verify the browser runner
+        run: |
+          npm exec --no -- cypress install
+          npm exec --no -- cypress verify
+          google-chrome --version
+      - name: Run integration tests
+        env:
+          WEBEX_CLIENT_ID: ${{ secrets.WEBEX_CLIENT_ID }}
+          WEBEX_CLIENT_SECRET: ${{ secrets.WEBEX_CLIENT_SECRET }}
+        run: |
+          if [[ -z "$WEBEX_CLIENT_ID" || -z "$WEBEX_CLIENT_SECRET" ]]; then
+            echo '::error::Set WEBEX_CLIENT_ID and WEBEX_CLIENT_SECRET for Cypress.'
+            exit 1
+          fi
+          npm run test:integration:ci
+      - name: Upload Cypress reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cypress-reports
+          path: |
+            test_results/
+            cypress/screenshots/
+            coverage/
+          if-no-files-found: ignore
+
+  release:
+    name: Publish to npm
+    if: github.repository == 'webex/sdk-component-adapter' && github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-24.04
+    concurrency: sdk-component-adapter-npm-publish
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sdk-component-adapter-dist
+          path: dist/
+      - name: Release with semantic-release
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'JS'
+          import {appendFileSync} from 'node:fs';
+          import semanticRelease from 'semantic-release';
+
+          const release = await semanticRelease();
+          if (release?.nextRelease?.version) {
+            appendFileSync(process.env.GITHUB_OUTPUT, `version=${release.nextRelease.version}\n`);
+          }
+          JS
+
+  notify-widgets:
+    name: Notify Widgets of the release
+    needs: release
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Dispatch version update
+        env:
+          WIDGETS_DISPATCH_AUTH: ${{ secrets.ACESS_TOKEN }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          if [[ -z "$WIDGETS_DISPATCH_AUTH" ]]; then
+            echo '::error::Set ACESS_TOKEN to a credential that can dispatch to webex/widgets.'
+            exit 1
+          fi
+          jq -n --arg version "$VERSION" \
+            '{event_type: "sdk-component-adapter:version-changed", client_payload: {version: $version}}' \
+            | curl --silent --show-error --fail --user "$WIDGETS_DISPATCH_AUTH" \
+                --header 'Accept: application/vnd.github+json' --header 'Content-Type: application/json' \
+                --data-binary @- https://api.github.com/repos/webex/widgets/dispatches

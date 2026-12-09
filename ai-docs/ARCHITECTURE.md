@@ -135,7 +135,7 @@ Host supplies authenticated SDK credentials and UI; adapter coordinates SDK list
 
 ## Release & Versioning
 
-- **semantic-release** on `master` branch (CircleCI `release` job).
+- **semantic-release** publishes to npm through OIDC on pushes to `master`.
 - Published artifacts: npm package + GitHub release asset (ESM bundle).
 - Version in `package.json`; changelog in `CHANGELOG.md` (reference only per keep-separate policy).
 
@@ -166,29 +166,24 @@ Host supplies authenticated SDK credentials and UI; adapter coordinates SDK list
 
 ## CI Pipeline
 
-Workflow `setup_test_release` (`.circleci/config.yml`):
+GitHub Actions runs `npm-publish.yml` for pull requests to `master`, pushes to `master`, and manual CI runs.
 
 ```mermaid
 flowchart TD
-  install[install]
-  unit[unit-test]
-  integ[integration-test]
-  build[build master only]
-  release[release master only]
+  build[Lint, unit tests and build]
+  integ[Cypress integration tests]
+  release[Publish on push to master]
+  notify[Notify Widgets]
 
-  install --> unit
-  install --> integ
-  unit --> build
   build --> release
+  release --> notify
 ```
 
-- **install:** `npm install`, cache node_modules, persist workspace.
-- **unit-test:** lint + Jest coverage (requires install).
-- **integration-test:** Cypress (requires install, parallel with unit-test).
-- **build:** `npm run build` → `dist/` (requires unit-test; **master only**).
-- **release:** semantic-release (requires build; **master only**).
+- The build job installs from the lockfile, runs lint and Jest, and uploads `dist/`.
+- Cypress runs in parallel on branches in this repository and uploads its reports.
+- The release job downloads `dist/` and publishes to npm. The notification job sends the new version to Widgets after a successful release.
 
-Evidence: `.circleci/config.yml`, `package.json`.
+Evidence in `.github/workflows/npm-publish.yml` and `package.json`.
 
 ## Security Architecture
 
