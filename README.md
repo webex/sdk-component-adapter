@@ -15,7 +15,7 @@
   </a>
 </p>
 
-**Webex SDK Adapter** is a library of adapters to provide live data from [Webex JavaScript SDK](https://github.com/webex/webex-js-sdk) to [Webex Components](https://github.com/webex/components).
+The **Webex SDK Component Adapter** provides live data from the [Webex JavaScript SDK](https://github.com/webex/webex-js-sdk) to [Webex Components](https://github.com/webex/components).
 
 Release notes for each version are tracked in [CHANGELOG.md](./CHANGELOG.md).
 
