@@ -99,9 +99,7 @@ jobs:
     runs-on: ubuntu-24.04
     concurrency: sdk-component-adapter-npm-publish
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
       id-token: write
     outputs:
       version: ${{ steps.release.outputs.version }}
@@ -122,7 +120,7 @@ jobs:
       - name: Release with semantic-release
         id: release
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
           node --input-type=module <<'JS'
           import {appendFileSync} from 'node:fs';
