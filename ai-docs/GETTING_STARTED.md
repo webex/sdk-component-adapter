@@ -13,7 +13,7 @@
 
 ## Prerequisites
 
-- Node.js 20.x (matches CircleCI `cimg/node:20.13.1-browsers`)
+- Node.js 24 (matches `.nvmrc` and GitHub Actions)
 - npm
 - Peer packages: `webex`, `rxjs` (install via `npx npm-install-peers`)
 - For integration tests: Chrome (Cypress), Webex test user credentials in `.env`

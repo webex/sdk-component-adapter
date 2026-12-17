@@ -31,7 +31,7 @@
 ## Secret & Credential Handling
 
 - Secrets source: host application and CI secret stores — never source code.
-- Injection: Cypress integration tests read `.env` (gitignored); CircleCI contexts for release tokens.
+- Cypress uses GitHub Actions secrets in CI and `.env` locally. The npm publish job uses OIDC.
 - Rotation: host/SDK token lifecycle is outside this library.
 - **Hard rule:** never commit secrets, tokens, keys, or connection strings; never log them (`src/logger.js`).
 
