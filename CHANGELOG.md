@@ -1,3 +1,10 @@
+## [1.113.4](https://github.com/webex/sdk-component-adapter/compare/v1.113.3...v1.113.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **release:** publish SDK Component Adapter with npm trusted publishing ([#357](https://github.com/webex/sdk-component-adapter/issues/357)) ([a8a7df1](https://github.com/webex/sdk-component-adapter/commit/a8a7df11ff81bea31c8fb70a5875df415ea8691f))
+
 ## [1.113.3](https://github.com/webex/sdk-component-adapter/compare/v1.113.2...v1.113.3) (2026-08-04)
 
 
