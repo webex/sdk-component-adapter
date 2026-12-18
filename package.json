@@ -1,6 +1,7 @@
 {
   "name": "@webex/sdk-component-adapter",
   "version": "1.113.3",
+  "description": "Webex JavaScript SDK adapters for Webex Components.",
   "main": "dist/webexSDKComponentAdapter.umd.js",
   "module": "dist/webexSDKComponentAdapter.esm.js",
   "scripts": {
