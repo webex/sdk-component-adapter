@@ -606,7 +606,7 @@
       "CONTRIBUTING.md",
       "husky hooks",
       "commitlint",
-      "CircleCI"
+      "GitHub Actions"
     ],
     "compliance_tier": "baseline"
   },

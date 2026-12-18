@@ -1,20 +1,34 @@
 name: Update dependencies
 
-on: [repository_dispatch]
+on:
+  repository_dispatch:
+    types: [component-adapter-interfaces:version-changed]
 
 jobs:
   update-webex-component-adapter-interfaces:
-    runs-on: ubuntu-latest
-    if: github.event.action == 'component-adapter-interfaces:version-changed'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
     steps:
-      - name: checkout
-        uses: actions/checkout@v2
-      - run: |
-          npm install @webex/component-adapter-interfaces
-          if [ -n "$(git status --porcelain)" ]; then
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: master
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Update adapter interfaces and run CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.event.client_payload.version }}
+        run: |
+          npm install --package-lock-only --ignore-scripts @webex/component-adapter-interfaces
+          if ! git diff --quiet -- package.json package-lock.json; then
             git config user.name "webex-components-publisher"
             git config user.email "webex-components@cisco.com"
-            git add .
-            git commit -m "build(package): update component adapter interfaces to v${{ github.event.client_payload.version }}"
+            git add package.json package-lock.json
+            git commit -m "build(package): update component adapter interfaces to v$VERSION"
             git push origin master
+            gh workflow run npm-publish.yml --ref master
           fi
